@@ -1,8 +1,50 @@
-import type { NOT_SUPPORTED, STRUCTS } from "./consts";
-import type { OpenAPI3 } from "openapi-typescript";
-import type { SchemaObject } from "openapi-typescript/src/types";
-export type { OpenAPI3 };
-// We don't know what the shape of the object looks like when it's passed in, but we know its some mix of these two
+import type { NOT_SUPPORTED, STRUCTS } from "./consts.js";
+
+export interface ReferenceObject {
+  $ref: string;
+  [key: string]: unknown;
+}
+
+export interface SchemaObject {
+  [key: string]: unknown;
+  title?: string;
+  description?: string;
+  required?: string[];
+  enum?: unknown[];
+  type?: string;
+  items?: OpenAPISchema;
+  allOf?: OpenAPISchema[];
+  anyOf?: OpenAPISchema[];
+  oneOf?: OpenAPISchema[];
+  not?: OpenAPISchema;
+  properties?: Record<string, OpenAPISchema>;
+  additionalProperties?: boolean | OpenAPISchema;
+  nullable?: boolean;
+  format?: string;
+  readOnly?: boolean;
+  writeOnly?: boolean;
+  patternProperties?: Record<string, OpenAPISchema>;
+  "x-patternProperties"?: Record<string, OpenAPISchema>;
+}
+
+export type OpenAPISchema = SchemaObject | ReferenceObject;
+
+export interface ParameterObject {
+  description?: string;
+  schema?: OpenAPISchema;
+}
+
+export interface ResponseObject {
+  description?: string;
+  schema?: OpenAPISchema;
+  content?: Record<string, { schema?: OpenAPISchema }>;
+}
+
+export interface OpenAPI3 {
+  openapi: string;
+  [key: string]: unknown;
+}
+
 export type PatternPropertiesHandler = (schema: SchemaObject) => SchemaObject;
 
 export interface Options {

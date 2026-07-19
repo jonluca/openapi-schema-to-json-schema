@@ -1,10 +1,16 @@
 import deepEqual from "fast-deep-equal";
-import { fromSchema, fromParameter } from "./lib/convert";
-import type { Options, OptionsInternal, OpenAPI3 } from "./types";
-import { NOT_SUPPORTED, STRUCTS } from "./consts";
-import { cloneDeep } from "lodash-es";
+import cloneDeep from "lodash.clonedeep";
 import type { JSONSchema4 } from "json-schema";
-import type { ParameterObject, ResponseObject } from "openapi-typescript/src/types";
+import { NOT_SUPPORTED, STRUCTS } from "./consts.js";
+import { fromSchema, fromParameter } from "./lib/convert.js";
+import type {
+  Options,
+  OptionsInternal,
+  ParameterObject,
+  ReferenceObject,
+  ResponseObject,
+  SchemaObject,
+} from "./types.js";
 const patternPropertiesHandler = (schema) => {
   let pattern;
   const patternsObj = schema.patternProperties;
@@ -55,7 +61,10 @@ const resolveOptions = (_options?: Options): OptionsInternal => {
   return options;
 };
 
-const openapiSchemaToJsonSchema = <T extends OpenAPI3 = OpenAPI3>(schema: T, options?: Options): JSONSchema4 => {
+const openapiSchemaToJsonSchema = <T extends SchemaObject | ReferenceObject>(
+  schema: T,
+  options?: Options,
+): JSONSchema4 => {
   const optionsInternal = resolveOptions(options);
   return fromSchema<T>(schema, optionsInternal);
 };

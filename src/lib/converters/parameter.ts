@@ -1,8 +1,6 @@
-import convertFromSchema from "./schema";
-import InvalidInputError from "../errors/invalid-input-error";
-import type { OptionsInternal } from "../../types";
-import type { ParameterObject } from "openapi-typescript/src/types";
-import type { ResponseObject } from "openapi-typescript/src/types";
+import convertFromSchema from "./schema.js";
+import InvalidInputError from "../errors/invalid-input-error.js";
+import type { OptionsInternal, ParameterObject, ResponseObject } from "../../types.js";
 import type { JSONSchema4 } from "json-schema";
 
 const convertParameterSchema = ({ description }: ParameterObject | ResponseObject, schema, options): JSONSchema4 => {
@@ -19,7 +17,7 @@ const convertFromContents = (parameter: ResponseObject, options: OptionsInternal
   const schemas = {};
 
   for (const mime in parameter.content) {
-    schemas[mime] = convertParameterSchema(parameter, parameter.content[mime].schema, options);
+    schemas[mime] = convertParameterSchema(parameter, parameter.content[mime].schema || {}, options);
   }
 
   return schemas;

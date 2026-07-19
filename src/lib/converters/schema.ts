@@ -1,23 +1,25 @@
-import { isObject } from "../utils/isObject";
-import InvalidTypeError from "../errors/invalid-type-error";
-import type { OptionsInternal } from "../../types";
-import { cloneDeep } from "lodash-es";
-import type { STRUCTS } from "../../consts";
+import cloneDeep from "lodash.clonedeep";
 import type { JSONSchema4, JSONSchema4TypeName } from "json-schema";
-import { VALID_OPENAPI_FORMATS } from "../../consts";
-import type { SchemaObject } from "openapi-typescript/src/types";
-import type { PatternPropertiesHandler } from "../../types";
-import type { OpenAPI3 } from "openapi-typescript";
-import type { ReferenceObject } from "openapi-typescript/src/types";
+import { VALID_OPENAPI_FORMATS } from "../../consts.js";
+import type { STRUCTS } from "../../consts.js";
+import type {
+  OpenAPISchema,
+  OptionsInternal,
+  PatternPropertiesHandler,
+  ReferenceObject,
+  SchemaObject,
+} from "../../types.js";
+import InvalidTypeError from "../errors/invalid-type-error.js";
+import { isObject } from "../utils/isObject.js";
 
 // Convert from OpenAPI 3.0 `SchemaObject` to JSON schema v4
-function convertFromSchema<T extends OpenAPI3 = OpenAPI3>(schema: T, options: OptionsInternal): JSONSchema4 {
+function convertFromSchema<T extends SchemaObject | ReferenceObject>(schema: T, options: OptionsInternal): JSONSchema4 {
   const newSchema = convertSchema(schema, options);
   (<JSONSchema4>newSchema).$schema = "http://json-schema.org/draft-04/schema#";
   return newSchema;
 }
 
-function convertSchema(schema: OpenAPI3 | SchemaObject | ReferenceObject, options: OptionsInternal): JSONSchema4 {
+function convertSchema(schema: SchemaObject | ReferenceObject, options: OptionsInternal): JSONSchema4 {
   if (options.cloneSchema) {
     schema = cloneDeep(schema);
   }
@@ -31,28 +33,31 @@ function convertSchema(schema: OpenAPI3 | SchemaObject | ReferenceObject, option
 
   for (i; i < structs.length; i++) {
     struct = structs[i];
+    const structValue = schema[struct];
 
-    if (Array.isArray(schema[struct])) {
+    if (Array.isArray(structValue)) {
       let cloned = false;
+      let structValues = structValue;
 
-      for (j; j < schema[struct].length; j++) {
-        if (!isObject(schema[struct][j])) {
+      for (j; j < structValues.length; j++) {
+        if (!isObject(structValues[j])) {
           if (options.cloneSchema && !cloned) {
             cloned = true;
-            schema[struct] = schema[struct].slice();
+            structValues = structValue.slice();
+            schema[struct] = structValues;
           }
 
-          schema[struct].splice(j, 1);
+          structValues.splice(j, 1);
           j--;
           continue;
         }
 
-        schema[struct][j] = convertSchema(schema[struct][j], options);
+        structValues[j] = convertSchema(structValues[j] as OpenAPISchema, options);
       }
-    } else if (schema[struct] === null) {
+    } else if (structValue === null) {
       delete schema[struct];
-    } else if (typeof schema[struct] === "object") {
-      schema[struct] = convertSchema(schema[struct], options);
+    } else if (isObject(structValue)) {
+      schema[struct] = convertSchema(structValue as OpenAPISchema, options);
     }
   }
   let convertedSchema = schema as SchemaObject;
@@ -244,7 +249,7 @@ function convertFormatByte(schema: JSONSchema4, { BYTE_PATTERN }: { BYTE_PATTERN
 
 function convertPatternProperties(schema: SchemaObject, handler: PatternPropertiesHandler) {
   if (isObject(schema["x-patternProperties"])) {
-    (<JSONSchema4>schema).patternProperties = schema["x-patternProperties"];
+    (<JSONSchema4>schema).patternProperties = schema["x-patternProperties"] as JSONSchema4["patternProperties"];
   }
 
   delete schema["x-patternProperties"];
